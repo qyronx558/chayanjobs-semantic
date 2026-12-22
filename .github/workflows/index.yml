@@ -1,0 +1,32 @@
+name: Update search index
+
+# Runs inside the window in which the website's own jobs already keep the database awake
+# (minutes 15-30 of hours 0, 6, 12 and 18 UTC), so it adds no database compute time.
+on:
+  schedule:
+    - cron: "28 0,6,12,18 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: index
+
+permissions:
+  contents: write
+
+jobs:
+  index:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/cache@v4
+        with:
+          path: models
+          key: model-${{ hashFiles('src/chayan_semantic/services/embedder.py') }}
+      - run: uv sync --locked --no-dev
+      - run: uv run --no-sync chayan-semantic index
+        env:
+          SOURCE_DATABASE_URL: ${{ secrets.SOURCE_DATABASE_URL }}
+          INDEX_GITHUB_REPO: ${{ github.repository }}
+          INDEX_GITHUB_TOKEN: ${{ github.token }}
