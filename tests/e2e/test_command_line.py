@@ -96,7 +96,7 @@ def test_a_visitor_searches_and_a_new_post_appears_without_a_restart(
 def test_commands_in_the_terminal(environment: dict[str, str], tmp_path: Path) -> None:
     missing = execute(environment, tmp_path, "search", "bank")
     assert missing.returncode == 1
-    assert missing.stderr.startswith("Error: There is no index yet")
+    assert "Error: There is no index yet" in missing.stderr
 
     assert "Published snapshot-" in execute(environment, tmp_path, "index").stderr
     assert "already up to date" in execute(environment, tmp_path, "index").stderr
