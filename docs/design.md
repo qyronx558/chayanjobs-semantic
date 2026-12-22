@@ -1,15 +1,17 @@
 # How the search works
 
 ```text
-website database ──(every 6 h, GitHub Actions)──► snapshot: posts + vectors ──► service, all in memory
-       ▲                                                                              │ ranked ids
-       └────────────── website reads the posts by id ◄── website /api/search ◄────────┘
+website database ──(on publish + daily, GitHub)──► snapshot: posts + vectors ──► service, all in memory
+       ▲                                                                                     │ ranked ids
+       └────────────── website reads the posts by id ◄── website /api/search ◄───────────────┘
 ```
 
 ## Rules
 
 - **The website database is the only source of truth.** The snapshot can always be rebuilt from it. The website
   reads every result from its database with the "approved" filter, so an unpublished post is never shown.
+- **The website starts an index update** whenever public content changes. Updates never overlap, and changes made
+  during one are covered by a single next one. A daily run catches everything else.
 - **New posts do not wait for the next index.** The website adds posts published since `indexed_at` to the first
   page. It loads them at most once a minute per server.
 - **Search never depends on this service.** After an error or 1.5 s without an answer the website uses its

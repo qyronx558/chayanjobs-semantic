@@ -53,7 +53,8 @@ The index is built by GitHub Actions and stored as a release of this repository.
 file, so it needs no database access and can be restarted or copied freely.
 
 1. Push this repository to GitHub and add the secret `SOURCE_DATABASE_URL` (a **read-only** user of the
-   production database). Run the workflow **Update search index** once; after that it runs every 6 hours.
+   production database). Run the workflow **Update search index** once; after that it runs daily and whenever the
+   website publishes something (step 4).
 2. Deploy the `Dockerfile` to any container host, close to the website's region, with 2 GB of memory:
 
    | Variable | Value |
@@ -64,5 +65,7 @@ file, so it needs no database access and can be restarted or copied freely.
 
    Use `/healthz` as the health check.
 3. In the website's hosting settings add `SEMANTIC_SEARCH_URL` and `SEMANTIC_SEARCH_KEY`, then redeploy.
+4. To update the index on every publish, also add `SEMANTIC_INDEX_GITHUB_TOKEN` there: a fine-grained GitHub token
+   for this repository only, with the permission **Actions: Read and write**.
 
 To switch it off, remove `SEMANTIC_SEARCH_URL`. How it works: [docs/design.md](docs/design.md).

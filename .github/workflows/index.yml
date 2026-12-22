@@ -1,12 +1,13 @@
 name: Update search index
 
-# Runs inside the window in which the website's own jobs already keep the database awake
-# (minutes 15-30 of hours 0, 6, 12 and 18 UTC), so it adds no database compute time.
+# The website starts this when content changes. The daily run catches changes that did not go through the
+# website, inside the window (minutes 15-30 of hour 0 UTC) in which its own jobs already keep the database awake.
 on:
   schedule:
-    - cron: "28 0,6,12,18 * * *"
+    - cron: "28 0 * * *"
   workflow_dispatch:
 
+# One run at a time and at most one waiting: a waiting run also covers everything published before it starts.
 concurrency:
   group: index
 
