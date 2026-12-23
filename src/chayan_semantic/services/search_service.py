@@ -2,7 +2,7 @@
 
 import logging
 import threading
-from collections.abc import Iterator
+from collections.abc import Collection, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime
@@ -60,10 +60,10 @@ class SearchService:
         engine = self._engine()
         return SearchAnswer(engine.indexed_at, engine.search(request))
 
-    def related(self, kind: Kind, document_id: str, limit: int) -> list[Hit]:
+    def related(self, kind: Kind, document_id: str, limit: int, among: Collection[Kind] = ()) -> list[Hit]:
         engine = self._engine()
         try:
-            return engine.related(kind, document_id, limit)
+            return engine.related(kind, document_id, limit, among)
         except KeyError:
             raise DocumentNotFoundError(f"No {kind} {document_id} in the index") from None
 

@@ -1,6 +1,6 @@
 """Ranks documents by combining keyword matching with the meaning of the query."""
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from enum import StrEnum
@@ -106,12 +106,23 @@ class SearchEngine:
         page = ordered[request.offset : request.offset + request.limit]
         return SearchResult(total=len(ordered), facets=facets, hits=self._hits(page, scores))
 
-    def related(self, kind: Kind, document_id: str, limit: int, now: datetime | None = None) -> list[Hit]:
-        """Open documents of the same kind about the same thing. Raises KeyError if the id is unknown."""
+    def related(
+        self,
+        kind: Kind,
+        document_id: str,
+        limit: int,
+        among: Collection[Kind] = (),
+        now: datetime | None = None,
+    ) -> list[Hit]:
+        """Open documents about the same thing, of the same kind unless `among` names others.
+
+        Raises KeyError if the id is unknown.
+        """
         position = self._positions[f"{kind}:{document_id}"]
         timestamp = (now or datetime.now(UTC)).timestamp()
         gaps = _gap_above_median(self._vectors @ self._vectors[position])
-        eligible = (self._kinds == kind.value) & (gaps >= RELATED_MIN_GAP) & (self._closes >= timestamp)
+        wanted = np.isin(self._kinds, [other.value for other in among or (kind,)])
+        eligible = wanted & (gaps >= RELATED_MIN_GAP) & (self._closes >= timestamp)
         eligible[position] = False
         candidates = np.flatnonzero(eligible)
         nearest = candidates[np.argsort(-gaps[candidates], kind="stable")]

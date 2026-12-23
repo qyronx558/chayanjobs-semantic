@@ -8,13 +8,16 @@ import uvicorn
 
 from chayan_semantic.api.app import create_app
 from chayan_semantic.config import ConfigurationError, Settings, get_settings
+from chayan_semantic.modules.duplicates import find_duplicates
 from chayan_semantic.services.embedder import E5Embedder
 from chayan_semantic.services.index_service import EmptySourceError, index_website
 from chayan_semantic.services.search_service import IndexNotReadyError, SearchRequest, SearchService
-from chayan_semantic.services.snapshot_store import create_store
+from chayan_semantic.services.snapshot_store import create_store, load_snapshot, newest_name
 
+NO_INDEX = "There is no index yet. Run `chayan-semantic index` first"
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8100
+DEFAULT_MIN_SIMILARITY = 0.97
 
 
 def main() -> None:
@@ -36,10 +39,15 @@ def _parse_arguments() -> argparse.Namespace:
         command.add_argument("--host", default=DEFAULT_HOST)
         command.add_argument("--port", type=int, default=DEFAULT_PORT)
     commands.add_parser("search", help="try one query in the terminal").add_argument("query", nargs="+")
+    duplicates = commands.add_parser("duplicates", help="list pages that say nearly the same thing")
+    duplicates.add_argument("--min-similarity", type=float, default=DEFAULT_MIN_SIMILARITY)
     return parser.parse_args()
 
 
 def _dispatch(arguments: argparse.Namespace, settings: Settings) -> None:
+    if arguments.command == "duplicates":
+        _print_duplicates(settings, arguments.min_similarity)
+        return
     embedder = E5Embedder(settings.model_dir)
     if arguments.command in ("index", "run"):
         _index(settings, embedder)
@@ -48,6 +56,17 @@ def _dispatch(arguments: argparse.Namespace, settings: Settings) -> None:
         uvicorn.run(app, host=arguments.host, port=arguments.port)
     if arguments.command == "search":
         _print_results(SearchService(create_store(settings), embedder), " ".join(arguments.query))
+
+
+def _print_duplicates(settings: Settings, min_similarity: float) -> None:
+    store = create_store(settings)
+    name = newest_name(store)
+    if name is None:
+        raise ConfigurationError(NO_INDEX)
+    pairs = find_duplicates(load_snapshot(store, name), min_similarity)
+    print(f"{len(pairs)} similar pairs")
+    for pair in pairs:
+        print(f"{pair.similarity:.3f}  {pair.first.url}  {pair.second.url}")
 
 
 def _index(settings: Settings, embedder: E5Embedder) -> None:
@@ -60,7 +79,7 @@ def _print_results(service: SearchService, query: str) -> None:
     try:
         result = service.search(SearchRequest(query)).result
     except IndexNotReadyError:
-        raise ConfigurationError("There is no index yet. Run `chayan-semantic index` first") from None
+        raise ConfigurationError(NO_INDEX) from None
     sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
     print(f"{result.total} results")
     for hit in result.hits:

@@ -43,8 +43,8 @@ class RecordingService:
         self._record(request)
         return SearchAnswer(NOW, SearchResult(1, {Kind.JOB: 1}, [HIT]))
 
-    def related(self, kind: Kind, document_id: str, limit: int) -> list[Hit]:
-        self._record((kind, document_id, limit))
+    def related(self, kind: Kind, document_id: str, limit: int, among: list[Kind]) -> list[Hit]:
+        self._record((kind, document_id, limit, among))
         return [HIT]
 
     def status(self) -> IndexStatus:
@@ -86,9 +86,11 @@ def test_a_search_answer_only_holds_what_the_website_needs(client: TestClient) -
 
 
 def test_related_and_health(client: TestClient, service: RecordingService) -> None:
-    assert client.get("/v1/related/private_job/x?limit=3").json()["hits"][0]["id"] == "a"
+    assert (
+        client.get("/v1/related/private_job/x?limit=3&among=guide&among=tool").json()["hits"][0]["id"] == "a"
+    )
     assert client.get("/healthz").json() == {"documents": 7, "indexed_at": "2026-12-20T00:00:00Z"}
-    assert service.asked == [(Kind.PRIVATE_JOB, "x", 3), "status"]
+    assert service.asked == [(Kind.PRIVATE_JOB, "x", 3, [Kind.GUIDE, Kind.TOOL]), "status"]
 
 
 @pytest.mark.parametrize(

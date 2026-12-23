@@ -29,5 +29,6 @@ jobs:
       - run: uv run --no-sync chayan-semantic index
         env:
           SOURCE_DATABASE_URL: ${{ secrets.SOURCE_DATABASE_URL }}
+          SITE_URL: ${{ vars.SITE_URL || 'https://chayanjobs.com' }}
           INDEX_GITHUB_REPO: ${{ github.repository }}
           INDEX_GITHUB_TOKEN: ${{ github.token }}

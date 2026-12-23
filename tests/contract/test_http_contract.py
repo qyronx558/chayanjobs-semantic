@@ -34,6 +34,11 @@ def test_the_search_parameters(schema: dict) -> None:
     }
 
 
+def test_the_related_parameters(schema: dict) -> None:
+    parameters = schema["paths"]["/v1/related/{kind}/{document_id}"]["get"]["parameters"]
+    assert {parameter["name"] for parameter in parameters} == {"kind", "document_id", "among", "limit"}
+
+
 @pytest.mark.parametrize(
     ("body", "fields"),
     [

@@ -6,12 +6,15 @@ CREATE TYPE "RemotePolicy" AS ENUM ('ONSITE', 'HYBRID', 'REMOTE');
 CREATE TABLE "Department" (id text PRIMARY KEY, name text NOT NULL);
 CREATE TABLE "Category" (id text PRIMARY KEY, name text NOT NULL);
 CREATE TABLE "State" (id text PRIMARY KEY, name text NOT NULL);
-CREATE TABLE "Company" (id text PRIMARY KEY, name text NOT NULL);
+CREATE TABLE "Company" (
+    id text PRIMARY KEY, name text NOT NULL, slug text NOT NULL, industry text, hq text, description text,
+    "createdAt" timestamp NOT NULL DEFAULT '2026-12-01'
+);
 CREATE TABLE "BlogCategory" (id text PRIMARY KEY, name text NOT NULL);
 INSERT INTO "Department" VALUES ('department', 'Indian Railways');
 INSERT INTO "Category" VALUES ('category', 'Technical');
 INSERT INTO "State" VALUES ('state', 'Bihar');
-INSERT INTO "Company" VALUES ('company', 'Acme');
+INSERT INTO "Company" (id, name, slug) VALUES ('company', 'Acme', 'acme');
 INSERT INTO "BlogCategory" VALUES ('blog-category', 'Guides');
 
 CREATE TABLE "Job" (

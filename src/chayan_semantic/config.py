@@ -24,6 +24,7 @@ class Settings(BaseSettings):
 
     source_database_url: SecretStr = SecretStr("")
     max_feed_jobs: int = 20_000
+    site_url: str = ""
 
     def accepted_keys(self) -> list[str]:
         return [key.strip() for key in self.api_keys.get_secret_value().split(",") if key.strip()]

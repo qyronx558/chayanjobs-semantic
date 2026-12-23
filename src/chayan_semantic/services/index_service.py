@@ -10,6 +10,7 @@ from chayan_semantic.modules.embedding import Embedder
 from chayan_semantic.modules.indexing import EmptySourceError, build_snapshot
 from chayan_semantic.modules.snapshot import Snapshot, SnapshotError
 from chayan_semantic.services.database import read_documents
+from chayan_semantic.services.site_pages import SITE_PAGE_KINDS, SitePagesError, read_site_pages
 from chayan_semantic.services.snapshot_store import (
     SnapshotStore,
     create_store,
@@ -29,8 +30,11 @@ def index_website(settings: Settings, embedder: Embedder) -> str | None:
     if not database_url:
         raise ConfigurationError("Set SOURCE_DATABASE_URL to the website's DATABASE_URL")
     read_at = datetime.now(UTC)
-    documents = read_documents(database_url, settings.max_feed_jobs)
-    return update_index(create_store(settings), embedder, documents, read_at)
+    posts = read_documents(database_url, settings.max_feed_jobs)
+    if not posts:
+        raise EmptySourceError("The database returned no public content, so the current index was kept")
+    store = create_store(settings)
+    return update_index(store, embedder, posts + _site_pages(settings.site_url, store), read_at)
 
 
 def update_index(
@@ -42,6 +46,17 @@ def update_index(
     if previous and previous.content_hash() == snapshot.content_hash():
         return None
     return publish(store, snapshot)
+
+
+def _site_pages(site_url: str, store: SnapshotStore) -> list[Document]:
+    if not site_url:
+        return []
+    try:
+        return read_site_pages(site_url)
+    except SitePagesError:
+        logger.warning("Keeping the guides and tools of the current index", exc_info=True)
+        previous = _previous_snapshot(store)
+        return [d for d in previous.documents if d.kind in SITE_PAGE_KINDS] if previous else []
 
 
 def _previous_snapshot(store: SnapshotStore) -> Snapshot | None:
