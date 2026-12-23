@@ -29,13 +29,15 @@ def read(website: Website, max_feed_jobs: int = MANY) -> list[Document]:
 
 
 def ids(website: Website, max_feed_jobs: int = MANY) -> list[str]:
-    return [document.id for document in read(website, max_feed_jobs)]
+    """Ids of the posts, without the companies that come along with their jobs."""
+    return [d.id for d in read(website, max_feed_jobs) if d.kind is not Kind.COMPANY]
 
 
 def test_every_kind_of_post_is_read_with_its_address(website: Website) -> None:
     for table in TABLES:
         website.add(table, "x")
-    assert [(document.kind, document.url) for document in read(website)] == list(TABLES.values())
+    acme = (Kind.COMPANY, "/companies/acme")
+    assert [(document.kind, document.url) for document in read(website)] == [*TABLES.values(), acme]
 
 
 @pytest.mark.parametrize("moderation", ["PENDING", "REJECTED"])
@@ -100,6 +102,19 @@ def test_the_details_of_a_private_job_become_searchable_text(website: Website) -
         remotePolicy="REMOTE",
     )
     assert read(website)[0].secondary == "Acme Pune python sql fresher walk in remote"
+
+
+def companies(website: Website) -> list[str]:
+    return [document.title for document in read(website) if document.kind is Kind.COMPANY]
+
+
+def test_a_company_is_read_when_its_page_has_something_to_show(website: Website) -> None:
+    assert companies(website) == []
+    website.add("PrivateJob", "closed", status="CLOSED")
+    website.add("PrivateJob", "pending", moderation="PENDING")
+    assert companies(website) == []
+    website.add("PrivateJob", "open")
+    assert companies(website) == ["Acme"]
 
 
 def test_long_texts_are_cut(website: Website) -> None:

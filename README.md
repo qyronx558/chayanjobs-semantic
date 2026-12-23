@@ -1,7 +1,9 @@
 # ChayanJobs semantic search
 
-Ranks everything on ChayanJobs by keywords **and** meaning, in English, Hindi and Hinglish, with typo tolerance.
+Ranks everything on ChayanJobs (jobs, results, admit cards, answer keys, syllabi, admissions, notifications, private
+jobs, companies, blog posts, guides and tools) by keywords **and** meaning, in English, Hindi and Hinglish, with typo tolerance.
 The website asks it "which posts match?", gets ids back, and reads the posts from its own database.
+It also answers "what is related to this page?" (`/v1/related/{kind}/{id}?among=guide`).
 
 ## Run it on your computer
 
@@ -26,6 +28,7 @@ The first start downloads the language model once (about 135 MB). Later starts t
 | `uv run chayan-semantic index` | Only update the index |
 | `uv run chayan-semantic serve` | Only answer searches |
 | `uv run chayan-semantic search railwy bharti` | Try one query in the terminal |
+| `uv run chayan-semantic duplicates` | List pages that say nearly the same thing, to merge or hide from Google |
 | `uv run pytest` | All tests, see [Tests](#tests) |
 
 ## Tests
@@ -48,6 +51,8 @@ installed, or `TEST_DATABASE_URL` pointing to a server where they may create and
 skipped. `uv run pytest -m "not model"` leaves out the tests that need the language model.
 
 ## Put it online
+
+This repository is public, and so is the index in its releases. It holds only text already public on the website.
 
 The index is built by GitHub Actions and stored as a release of this repository. The service only reads that
 file, so it needs no database access and can be restarted or copied freely.

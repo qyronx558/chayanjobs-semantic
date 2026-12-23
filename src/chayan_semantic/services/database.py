@@ -30,6 +30,7 @@ _PATHS = {
     Kind.SYLLABUS: "/syllabus",
     Kind.ADMISSION: "/admission",
     Kind.BLOG: "/blog",
+    Kind.COMPANY: "/companies",
 }
 
 _JOBS = """
@@ -91,6 +92,16 @@ WHERE b.published AND b.moderation = 'APPROVED'
 ORDER BY b.id
 """
 
+_COMPANIES = """
+SELECT co.id, co.name AS title, co.slug, co."createdAt" AS created_at, NULL AS closes_at,
+       concat_ws(' ', co.industry, co.hq) AS secondary, co.description AS body
+FROM "Company" co
+WHERE co.description <> '' OR EXISTS (
+    SELECT FROM "PrivateJob" p
+    WHERE p."companyId" = co.id AND p.moderation = 'APPROVED' AND p.status = 'ACTIVE')
+ORDER BY co.id
+"""
+
 
 def _exam_pages(table: str, closes_at: str = "NULL", body: str = "x.description") -> str:
     return _EXAM_PAGES.format(table=table, closes_at=closes_at, body=body)
@@ -106,6 +117,7 @@ _QUERIES = {
     Kind.ADMISSION: _exam_pages("Admission", closes_at='x."lastDate"'),
     Kind.NOTIFICATION: _NOTIFICATIONS,
     Kind.BLOG: _BLOGS,
+    Kind.COMPANY: _COMPANIES,
 }
 
 

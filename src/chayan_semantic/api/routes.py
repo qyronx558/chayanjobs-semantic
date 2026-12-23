@@ -45,6 +45,10 @@ def search(
 
 @search_router.get("/related/{kind}/{document_id}")
 def related(
-    service: Service, kind: Kind, document_id: str, limit: Annotated[int, Query(ge=1, le=MAX_LIMIT)] = 6
+    service: Service,
+    kind: Kind,
+    document_id: str,
+    among: Annotated[list[Kind], Query()] = [],  # noqa: B006
+    limit: Annotated[int, Query(ge=1, le=MAX_LIMIT)] = 6,
 ) -> RelatedBody:
-    return RelatedBody.of(service.related(kind, document_id, limit))
+    return RelatedBody.of(service.related(kind, document_id, limit, among))

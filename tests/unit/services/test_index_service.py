@@ -1,11 +1,14 @@
+from collections.abc import Callable
 from dataclasses import replace
 from datetime import datetime, timedelta
 
 import pytest
 
 from chayan_semantic.config import ConfigurationError, Settings
+from chayan_semantic.modules.documents import Kind
 from chayan_semantic.services import index_service
 from chayan_semantic.services.index_service import EmptySourceError, index_website, update_index
+from chayan_semantic.services.site_pages import SitePagesError
 from chayan_semantic.services.snapshot_store import DirectoryStore, load_snapshot, newest_name
 from tests.support import NOW, MemoryStore, WordEmbedder, document
 
@@ -84,3 +87,44 @@ def test_the_website_content_is_published_with_the_time_it_was_read(
     assert asked == [("postgresql://db", 7)]
     assert snapshot.documents == DOCUMENTS
     assert before <= snapshot.created_at <= datetime.now(NOW.tzinfo)
+
+
+GUIDE = document("documents", "Documents checklist", Kind.GUIDE)
+
+
+@pytest.fixture
+def index_with_pages(tmp_path, monkeypatch: pytest.MonkeyPatch, embedder: WordEmbedder):
+    """Indexes the website while its page list answers with the given result."""
+    settings = Settings(
+        _env_file=None,
+        source_database_url="postgresql://db",
+        site_url="https://site.example",
+        index_dir=tmp_path,
+    )
+
+    def index(read_site_pages: Callable[[str], list], posts: list = DOCUMENTS) -> list:
+        monkeypatch.setattr(index_service, "read_documents", lambda *_: posts)
+        monkeypatch.setattr(index_service, "read_site_pages", read_site_pages)
+        index_website(settings, embedder)
+        store = DirectoryStore(tmp_path)
+        return load_snapshot(store, newest_name(store)).documents
+
+    return index
+
+
+def failing(_: str) -> list:
+    raise SitePagesError("down")
+
+
+def test_guides_are_kept_while_the_website_is_down(index_with_pages) -> None:
+    assert index_with_pages(lambda _: [GUIDE]) == [*DOCUMENTS, GUIDE]
+    assert index_with_pages(failing) == [*DOCUMENTS, GUIDE]
+
+
+def test_posts_are_indexed_without_guides_when_there_were_none(index_with_pages) -> None:
+    assert index_with_pages(failing) == DOCUMENTS
+
+
+def test_guides_alone_never_replace_the_index(index_with_pages) -> None:
+    with pytest.raises(EmptySourceError):
+        index_with_pages(lambda _: [GUIDE], posts=[])

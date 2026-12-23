@@ -120,6 +120,18 @@ def test_related_returns_open_documents_of_the_same_kind_without_itself() -> Non
         engine.related(Kind.JOB, "missing", 5)
 
 
+def test_related_can_look_among_other_kinds() -> None:
+    engine = engine_of(
+        document("a", "Railway Technician Mumbai"),
+        document("near", "Railway Technician Delhi"),
+        document("result", "Railway Technician Mumbai", Kind.RESULT),
+        document("guide", "Railway Technician Guide", Kind.GUIDE),
+        *FILLER,
+    )
+    found = engine.related(Kind.JOB, "a", 5, among=[Kind.RESULT, Kind.GUIDE], now=NOW)
+    assert {hit.document.id for hit in found} == {"result", "guide"}
+
+
 def test_an_index_from_another_model_is_refused() -> None:
     snapshot = snapshot_of([document("a", "Railway")], WordEmbedder())
     other = WordEmbedder()

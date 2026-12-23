@@ -30,7 +30,10 @@ coverage.xml
 htmlcov/
 
 # Editors, tools and operating systems
-.claude/
+.claude/*
+!.claude/skills/
+.claude/skills/*
+!.claude/skills/semantic-service/
 .idea/
 .vscode/
 *.log

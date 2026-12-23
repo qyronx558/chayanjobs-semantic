@@ -70,3 +70,18 @@ def test_wrong_usage_is_refused(run, arguments: list[str]) -> None:
     with pytest.raises(SystemExit) as stop:
         run(*arguments)
     assert stop.value.code == 2
+
+
+def test_duplicates_lists_pages_with_the_same_text(run, monkeypatch, capsys) -> None:
+    twins = [document("a", "Same railway notice"), document("b", "Same railway notice")]
+    monkeypatch.setattr(index_service, "read_documents", lambda *_: [*twins, *fillers()])
+    run("index")
+    run("duplicates")
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[0] == "1 similar pairs"
+    assert lines[1].endswith("/job/a  /job/b")
+
+
+def test_duplicates_needs_an_index(run) -> None:
+    with pytest.raises(SystemExit, match="There is no index yet"):
+        run("duplicates")
